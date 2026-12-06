@@ -17,6 +17,7 @@ import pl.io.backend.registration.exception.RegistrationNotFoundException;
 import pl.io.backend.registration.repository.RegistrationRepository;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 @Service
@@ -27,15 +28,27 @@ public class RegistrationManager {
     private final EventPort eventPort;
     private final CalendarPort calendarPort;
     private final NotificationPort notificationPort;
+    private final RegistrationPdfExporter registrationPdfExporter;
+    private final RegistrationCsvExporter registrationCsvExporter;
 
     private final Logger log = LoggerFactory.getLogger(RegistrationManager.class);
 
-    public RegistrationManager(RegistrationRepository registrationRepository, WaitingListManager waitingListManager, EventPort eventPort, CalendarPort calendarPort, NotificationPort notificationPort) {
+    public RegistrationManager(
+            RegistrationRepository registrationRepository,
+            WaitingListManager waitingListManager,
+            EventPort eventPort,
+            CalendarPort calendarPort,
+            NotificationPort notificationPort,
+            RegistrationPdfExporter registrationPdfExporter,
+            RegistrationCsvExporter registrationCsvExporter
+    ) {
         this.registrationRepository = registrationRepository;
         this.waitingListManager = waitingListManager;
         this.eventPort = eventPort;
         this.calendarPort = calendarPort;
         this.notificationPort = notificationPort;
+        this.registrationPdfExporter = registrationPdfExporter;
+        this.registrationCsvExporter = registrationCsvExporter;
     }
 
     private RegistrationResponse mapToResponse(Registration reg) {
@@ -131,6 +144,21 @@ public class RegistrationManager {
 
     public List<RegistrationResponse> getWaitingList(UUID eventId) {
         return this.registrationRepository.findWaitingByEventOrderByCreatedAtAsc(eventId).stream().map(this::mapToResponse).toList();
+    }
+
+    public byte[] exportListToPdf(UUID actorId, UUID eventId) {
+        Objects.requireNonNull(eventId, "eventId must not be null");
+        int participantLimit = eventPort.getParticipantLimit(eventId);
+        List<RegistrationResponse> mainList = getMainList(eventId);
+        List<RegistrationResponse> waitingList = getWaitingList(eventId);
+        return registrationPdfExporter.export(eventId, participantLimit, mainList, waitingList);
+    }
+
+    public byte[] exportListToCsv(UUID actorId, UUID eventId) {
+        Objects.requireNonNull(eventId, "eventId must not be null");
+        List<RegistrationResponse> mainList = getMainList(eventId);
+        List<RegistrationResponse> waitingList = getWaitingList(eventId);
+        return registrationCsvExporter.export(eventId, mainList, waitingList);
     }
 
     @Transactional
