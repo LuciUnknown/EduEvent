@@ -29,6 +29,7 @@ public class RegistrationManager {
     private final CalendarPort calendarPort;
     private final NotificationPort notificationPort;
     private final RegistrationPdfExporter registrationPdfExporter;
+    private final RegistrationCsvExporter registrationCsvExporter;
 
     private final Logger log = LoggerFactory.getLogger(RegistrationManager.class);
 
@@ -38,7 +39,8 @@ public class RegistrationManager {
             EventPort eventPort,
             CalendarPort calendarPort,
             NotificationPort notificationPort,
-            RegistrationPdfExporter registrationPdfExporter
+            RegistrationPdfExporter registrationPdfExporter,
+            RegistrationCsvExporter registrationCsvExporter
     ) {
         this.registrationRepository = registrationRepository;
         this.waitingListManager = waitingListManager;
@@ -46,6 +48,7 @@ public class RegistrationManager {
         this.calendarPort = calendarPort;
         this.notificationPort = notificationPort;
         this.registrationPdfExporter = registrationPdfExporter;
+        this.registrationCsvExporter = registrationCsvExporter;
     }
 
     private RegistrationResponse mapToResponse(Registration reg) {
@@ -149,6 +152,13 @@ public class RegistrationManager {
         List<RegistrationResponse> mainList = getMainList(eventId);
         List<RegistrationResponse> waitingList = getWaitingList(eventId);
         return registrationPdfExporter.export(eventId, participantLimit, mainList, waitingList);
+    }
+
+    public byte[] exportListToCsv(UUID actorId, UUID eventId) {
+        Objects.requireNonNull(eventId, "eventId must not be null");
+        List<RegistrationResponse> mainList = getMainList(eventId);
+        List<RegistrationResponse> waitingList = getWaitingList(eventId);
+        return registrationCsvExporter.export(eventId, mainList, waitingList);
     }
 
     @Transactional

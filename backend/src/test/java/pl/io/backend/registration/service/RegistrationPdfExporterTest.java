@@ -128,7 +128,8 @@ class RegistrationPdfExporterTest {
                 eventPort,
                 calendarPort,
                 notificationPort,
-                exporter
+                exporter,
+                new RegistrationCsvExporter()
         );
 
         byte[] pdfBytes = manager.exportListToPdf(actorId, eventId);

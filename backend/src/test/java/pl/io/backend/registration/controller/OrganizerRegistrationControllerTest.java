@@ -74,4 +74,35 @@ class OrganizerRegistrationControllerTest {
 
         verify(registrationManager).exportListToPdf(null, eventId);
     }
+
+    @Test
+    void shouldExportParticipantsCsvWithActorHeader() throws Exception {
+        byte[] csvBytes = "\uFEFFLp,Lista\r\n".getBytes(StandardCharsets.UTF_8);
+        when(registrationManager.exportListToCsv(actorId, eventId)).thenReturn(csvBytes);
+
+        mockMvc.perform(get("/api/events/{eventId}/participants/export/csv", eventId)
+                        .header("X-User-Id", actorId.toString()))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("text/csv;charset=UTF-8"))
+                .andExpect(header().string(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"participants-" + eventId + ".csv\""
+                ))
+                .andExpect(content().bytes(csvBytes));
+
+        verify(registrationManager).exportListToCsv(actorId, eventId);
+    }
+
+    @Test
+    void shouldExportParticipantsCsvWithoutActorHeader() throws Exception {
+        byte[] csvBytes = "\uFEFFLp,Lista\r\n".getBytes(StandardCharsets.UTF_8);
+        when(registrationManager.exportListToCsv(null, eventId)).thenReturn(csvBytes);
+
+        mockMvc.perform(get("/api/events/{eventId}/participants/export/csv", eventId))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("text/csv;charset=UTF-8"))
+                .andExpect(content().bytes(csvBytes));
+
+        verify(registrationManager).exportListToCsv(null, eventId);
+    }
 }

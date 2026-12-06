@@ -53,6 +53,21 @@ public class OrganizerRegistrationController {
         return new ResponseEntity<>(pdfBytes, headers, HttpStatus.OK);
     }
 
+    @GetMapping(value = "/participants/export/csv", produces = "text/csv;charset=UTF-8")
+    public ResponseEntity<byte[]> exportParticipantsToCsv(
+            @PathVariable UUID eventId,
+            @RequestHeader(value = "X-User-Id", required = false) UUID actorId
+    ) {
+        byte[] csvBytes = registrationManager.exportListToCsv(actorId, eventId);
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.parseMediaType("text/csv;charset=UTF-8"));
+        headers.setContentDisposition(ContentDisposition.attachment()
+                .filename("participants-" + eventId + ".csv")
+                .build());
+        headers.setContentLength(csvBytes.length);
+        return new ResponseEntity<>(csvBytes, headers, HttpStatus.OK);
+    }
+
     @PutMapping("/seats-limit")
     public ResponseEntity<SeatsLimitUpdateResponse> updateSeatsLimit(
             @PathVariable UUID eventId,
