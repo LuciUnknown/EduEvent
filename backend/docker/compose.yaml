@@ -1,7 +1,8 @@
-version: '3.8'
+name: edu-event
 
 services:
   pgadmin:
+    restart: unless-stopped
     image: dpage/pgadmin4:9.5.0
     environment:
       PGADMIN_DEFAULT_EMAIL: "admin@admin.com"
@@ -12,13 +13,13 @@ services:
       - pgadmin:/var/lib/pgadmin
   db:
     image: postgres:17
-    restart: always
+    restart: unless-stopped
     environment:
       POSTGRES_DB: eduevent
       POSTGRES_USER: admin
       POSTGRES_PASSWORD: admin
     ports:
-      - 5432:5432
+      - "5432:5432"
     volumes:
       - pg:/var/lib/postgresql/data
 volumes:
