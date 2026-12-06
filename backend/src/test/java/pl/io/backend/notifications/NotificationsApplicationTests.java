@@ -16,10 +16,13 @@ import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.argon2.Argon2PasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,13 +32,14 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import pl.io.backend.event.domain.Event;
 import pl.io.backend.event.domain.enums.EventStatus;
 import pl.io.backend.event.integration.provided.EventProvider;
-import pl.io.backend.event.integration.required.TemporaryUserProvider;
+import pl.io.backend.event.integration.required.UsersModuleUserProvider;
 import pl.io.backend.event.repository.EventRepository;
 import pl.io.backend.event.service.EventQueryService;
 import pl.io.backend.notifications.model.Notification;
 import pl.io.backend.notifications.model.NotificationType;
 import pl.io.backend.notifications.repository.NotificationRepository;
 import pl.io.backend.notifications.service.NotificationService;
+import pl.io.backend.users.services.UserService;
 
 @Testcontainers
 @SpringBootTest
@@ -170,11 +174,17 @@ class NotificationsApplicationTests {
 
     @SpringBootConfiguration
     @EnableAutoConfiguration
-    @EntityScan(basePackages = {"pl.io.backend.event.domain", "pl.io.backend.notifications.model"})
-    @EnableJpaRepositories(basePackages = "pl.io.backend.event.repository")
+    @EntityScan(basePackages = {"pl.io.backend.event.domain", "pl.io.backend.notifications.model",
+            "pl.io.backend.users.entities"})
+    @EnableJpaRepositories(basePackages = {"pl.io.backend.event.repository", "pl.io.backend.users.repositories"})
     @ComponentScan(basePackages = "pl.io.backend.notifications")
-    @Import({EventQueryService.class, TemporaryUserProvider.class})
+    @Import({EventQueryService.class, UserService.class, UsersModuleUserProvider.class})
     static class TestApplication {
+
+        @Bean
+        PasswordEncoder passwordEncoder() {
+            return Argon2PasswordEncoder.defaultsForSpringSecurity_v5_8();
+        }
     }
 
 }
