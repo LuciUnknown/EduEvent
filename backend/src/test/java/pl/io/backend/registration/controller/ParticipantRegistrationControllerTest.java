@@ -8,6 +8,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import pl.io.backend.registration.adapter.external.UserPort;
 import pl.io.backend.registration.domain.RegistrationStatus;
 import pl.io.backend.registration.dto.RegistrationResponse;
 import pl.io.backend.registration.exception.AlreadyRegisteredException;
@@ -17,6 +18,7 @@ import pl.io.backend.registration.service.RegistrationManager;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.mockito.Mockito.when;
@@ -33,11 +35,15 @@ class ParticipantRegistrationControllerTest {
     @Mock
     private RegistrationManager registrationManager;
 
+    @Mock
+    private UserPort userPort;
+
     @InjectMocks
     private ParticipantRegistrationController controller;
 
     private UUID userId;
     private UUID eventId;
+    private UserPort.UserSummary authenticatedUser;
 
     @BeforeEach
     void setUp() {
@@ -46,6 +52,7 @@ class ParticipantRegistrationControllerTest {
                 .build();
         userId = UUID.randomUUID();
         eventId = UUID.randomUUID();
+        authenticatedUser = new UserPort.UserSummary(userId, "jkowalski", "Jan", "Kowalski", "participant");
     }
 
     @Test
@@ -53,10 +60,10 @@ class ParticipantRegistrationControllerTest {
         RegistrationResponse response = new RegistrationResponse(
                 UUID.randomUUID(), userId, eventId, RegistrationStatus.MAIN_LIST, Instant.now(), null
         );
+        when(userPort.getCurrentUser()).thenReturn(Optional.of(authenticatedUser));
         when(registrationManager.registerParticipant(userId, eventId)).thenReturn(response);
 
-        mockMvc.perform(post("/api/events/{eventId}/registrations", eventId)
-                        .header("X-User-Id", userId.toString()))
+        mockMvc.perform(post("/api/events/{eventId}/registrations", eventId))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("MAIN_LIST"))
                 .andExpect(jsonPath("$.userId").value(userId.toString()))
@@ -65,11 +72,11 @@ class ParticipantRegistrationControllerTest {
 
     @Test
     void shouldReturn409ConflictWhenAlreadyRegistered() throws Exception {
+        when(userPort.getCurrentUser()).thenReturn(Optional.of(authenticatedUser));
         when(registrationManager.registerParticipant(userId, eventId))
                 .thenThrow(new AlreadyRegisteredException(userId, eventId));
 
-        mockMvc.perform(post("/api/events/{eventId}/registrations", eventId)
-                        .header("X-User-Id", userId.toString()))
+        mockMvc.perform(post("/api/events/{eventId}/registrations", eventId))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status").value(409))
                 .andExpect(jsonPath("$.error").value("Conflict"));
@@ -77,20 +84,23 @@ class ParticipantRegistrationControllerTest {
 
     @Test
     void shouldReturn404NotFoundWhenEventIsNotAvailable() throws Exception {
+        when(userPort.getCurrentUser()).thenReturn(Optional.of(authenticatedUser));
         when(registrationManager.registerParticipant(userId, eventId))
                 .thenThrow(new EventNotAvailableException(eventId));
 
-        mockMvc.perform(post("/api/events/{eventId}/registrations", eventId)
-                        .header("X-User-Id", userId.toString()))
+        mockMvc.perform(post("/api/events/{eventId}/registrations", eventId))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404));
     }
 
     @Test
-    void shouldReturn400BadRequestWhenUserHeaderIsMissing() throws Exception {
+    void shouldReturn401UnauthorizedWhenGuestAttemptsToRegister() throws Exception {
+        when(userPort.getCurrentUser()).thenReturn(Optional.empty());
+
         mockMvc.perform(post("/api/events/{eventId}/registrations", eventId))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.status").value(400));
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.error").value("Unauthorized"));
     }
 
     @Test
@@ -98,10 +108,10 @@ class ParticipantRegistrationControllerTest {
         RegistrationResponse response = new RegistrationResponse(
                 UUID.randomUUID(), userId, eventId, RegistrationStatus.WAITING_LIST, Instant.now(), 2
         );
+        when(userPort.getCurrentUser()).thenReturn(Optional.of(authenticatedUser));
         when(registrationManager.getParticipantRegistrations(userId)).thenReturn(List.of(response));
 
-        mockMvc.perform(get("/api/users/me/registrations")
-                        .header("X-User-Id", userId.toString()))
+        mockMvc.perform(get("/api/users/me/registrations"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].status").value("WAITING_LIST"))
                 .andExpect(jsonPath("$[0].queuePosition").value(2));
