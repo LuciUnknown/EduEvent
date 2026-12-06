@@ -9,9 +9,9 @@ import java.util.UUID;
 
 @Entity
 @Table(
-        name = "reservations",
+        name = "registrations",
         indexes = {
-                @Index(name = "idx_reservations_queue", columnList = "event_id, status, created_at")
+                @Index(name = "idx_registrations_queue", columnList = "event_id, status, created_at")
         }
 )
 public class Registration {
