@@ -1,6 +1,7 @@
 package pl.io.backend.registration.repository;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -13,7 +14,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Repository
-public interface RegistrationRepository extends JpaRepository<Registration, UUID> {
+public interface RegistrationRepository extends JpaRepository<Registration, UUID>, JpaSpecificationExecutor<Registration> {
     // Used for registration duplication checking
     @Query("SELECT r FROM Registration AS r WHERE r.eventId = :eventId AND r.userId = :userId AND r.status <> RegistrationStatus.CANCELLED")
     Optional<Registration> findActiveByEventAndUser(@Param("eventId") UUID eventId, @Param("userId") UUID userId);
