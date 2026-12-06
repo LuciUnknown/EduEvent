@@ -8,6 +8,7 @@ import pl.io.backend.event.service.exception.EventNotFoundException;
 import pl.io.backend.registration.exception.EventNotAvailableException;
 
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 @Component
@@ -41,6 +42,20 @@ public class RegistrationEventAdapter implements EventPort {
             return event != null && event.status() == EventStatus.REGISTRATION_OPEN;
         } catch (EventNotFoundException ex) {
             return false;
+        }
+    }
+
+    @Override
+    public Optional<UUID> getEventOwnerId(UUID eventId) {
+        Objects.requireNonNull(eventId, "eventId must not be null");
+        try {
+            EventInfo event = eventProvider.getEvent(eventId);
+            if (event == null) {
+                throw new EventNotAvailableException(eventId);
+            }
+            return Optional.ofNullable(event.ownerId());
+        } catch (EventNotFoundException ex) {
+            throw new EventNotAvailableException(eventId);
         }
     }
 }

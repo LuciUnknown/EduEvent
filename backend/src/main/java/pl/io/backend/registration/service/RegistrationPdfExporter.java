@@ -23,6 +23,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -44,9 +45,20 @@ public class RegistrationPdfExporter {
             List<RegistrationResponse> mainList,
             List<RegistrationResponse> waitingList
     ) {
+        return export(eventId, participantLimit, mainList, waitingList, Map.of());
+    }
+
+    public byte[] export(
+            UUID eventId,
+            int participantLimit,
+            List<RegistrationResponse> mainList,
+            List<RegistrationResponse> waitingList,
+            Map<UUID, String> userDisplayNames
+    ) {
         Objects.requireNonNull(eventId, "eventId must not be null");
         List<RegistrationResponse> safeMainList = mainList == null ? List.of() : mainList;
         List<RegistrationResponse> safeWaitingList = waitingList == null ? List.of() : waitingList;
+        Map<UUID, String> safeDisplayNames = userDisplayNames == null ? Map.of() : userDisplayNames;
 
         try (ByteArrayOutputStream outputStream = new ByteArrayOutputStream()) {
             Document document = new Document(PageSize.A4, 36, 36, 40, 40);
@@ -83,8 +95,9 @@ public class RegistrationPdfExporter {
                 document.add(createEmptyNotice("Brak uczestników na liście głównej.", emptyNoticeFont));
             } else {
                 document.add(buildTable(
-                        new String[]{"Lp.", "ID uczestnika", "Status", "Data zapisu (Europe/Warsaw)"},
+                        new String[]{"Lp.", "Uczestnik", "Status", "Data zapisu (Europe/Warsaw)"},
                         safeMainList,
+                        safeDisplayNames,
                         false,
                         tableHeaderFont,
                         cellFont
@@ -100,8 +113,9 @@ public class RegistrationPdfExporter {
                 document.add(createEmptyNotice("Lista rezerwowa jest pusta.", emptyNoticeFont));
             } else {
                 document.add(buildTable(
-                        new String[]{"Pozycja", "ID uczestnika", "Status", "Data zapisu (Europe/Warsaw)"},
+                        new String[]{"Pozycja", "Uczestnik", "Status", "Data zapisu (Europe/Warsaw)"},
                         safeWaitingList,
+                        safeDisplayNames,
                         true,
                         tableHeaderFont,
                         cellFont
@@ -137,6 +151,7 @@ public class RegistrationPdfExporter {
     private PdfPTable buildTable(
             String[] headers,
             List<RegistrationResponse> entries,
+            Map<UUID, String> userDisplayNames,
             boolean useQueuePosition,
             Font headerFont,
             Font cellFont
@@ -165,14 +180,26 @@ public class RegistrationPdfExporter {
             String formattedDate = entry.createdAt() != null
                     ? DATE_TIME_FORMATTER.format(entry.createdAt())
                     : "-";
+            String participantLabel = formatParticipant(entry.userId(), userDisplayNames);
 
             addBodyCell(table, indexLabel, cellFont, rowBackground, Element.ALIGN_CENTER);
-            addBodyCell(table, String.valueOf(entry.userId()), cellFont, rowBackground, Element.ALIGN_LEFT);
+            addBodyCell(table, participantLabel, cellFont, rowBackground, Element.ALIGN_LEFT);
             addBodyCell(table, formatStatus(entry.status()), cellFont, rowBackground, Element.ALIGN_CENTER);
             addBodyCell(table, formattedDate, cellFont, rowBackground, Element.ALIGN_CENTER);
         }
 
         return table;
+    }
+
+    private String formatParticipant(UUID userId, Map<UUID, String> userDisplayNames) {
+        if (userId == null) {
+            return "-";
+        }
+        String displayName = userDisplayNames.get(userId);
+        if (displayName == null || displayName.isBlank() || displayName.equals(userId.toString())) {
+            return userId.toString();
+        }
+        return displayName + "\n" + userId;
     }
 
     private void addBodyCell(PdfPTable table, String value, Font font, Color backgroundColor, int horizontalAlignment) {
