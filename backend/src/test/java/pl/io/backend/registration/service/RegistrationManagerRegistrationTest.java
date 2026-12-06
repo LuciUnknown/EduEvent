@@ -9,11 +9,13 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import pl.io.backend.registration.adapter.external.CalendarPort;
 import pl.io.backend.registration.adapter.external.EventPort;
 import pl.io.backend.registration.adapter.external.NotificationPort;
+import pl.io.backend.registration.adapter.external.UserPort;
 import pl.io.backend.registration.domain.Registration;
 import pl.io.backend.registration.domain.RegistrationStatus;
 import pl.io.backend.registration.dto.RegistrationResponse;
 import pl.io.backend.registration.exception.AlreadyRegisteredException;
 import pl.io.backend.registration.exception.EventNotAvailableException;
+import pl.io.backend.registration.exception.UserNotFoundException;
 import pl.io.backend.registration.repository.RegistrationRepository;
 
 import java.util.List;
@@ -40,6 +42,9 @@ public class RegistrationManagerRegistrationTest {
     private NotificationPort notificationPort;
 
     @Mock
+    private UserPort userPort;
+
+    @Mock
     private WaitingListManager waitingListManager;
 
     @InjectMocks
@@ -52,6 +57,7 @@ public class RegistrationManagerRegistrationTest {
     void setUp() {
         userId = UUID.randomUUID();
         eventId = UUID.randomUUID();
+        lenient().when(userPort.exists(userId)).thenReturn(true);
     }
 
     @Test
@@ -112,6 +118,16 @@ public class RegistrationManagerRegistrationTest {
 
         verifyNoInteractions(registrationRepository);
         verifyNoInteractions(calendarPort);
+    }
+
+    @Test
+    void shouldThrowUserNotFoundExceptionWhenUserDoesNotExist() {
+        UUID unknownUserId = UUID.randomUUID();
+        when(userPort.exists(unknownUserId)).thenReturn(false);
+
+        assertThrows(UserNotFoundException.class, () -> registrationManager.registerParticipant(unknownUserId, eventId));
+
+        verifyNoInteractions(eventPort, registrationRepository, calendarPort);
     }
 
     @Test

@@ -10,10 +10,12 @@ import org.springframework.test.util.ReflectionTestUtils;
 import pl.io.backend.registration.adapter.external.CalendarPort;
 import pl.io.backend.registration.adapter.external.EventPort;
 import pl.io.backend.registration.adapter.external.NotificationPort;
+import pl.io.backend.registration.adapter.external.UserPort;
 import pl.io.backend.registration.domain.Registration;
 import pl.io.backend.registration.domain.RegistrationStatus;
 import pl.io.backend.registration.dto.RegistrationResponse;
 import pl.io.backend.registration.exception.InvalidParticipantLimitException;
+import pl.io.backend.registration.exception.RegistrationAccessDeniedException;
 import pl.io.backend.registration.exception.RegistrationNotFoundException;
 import pl.io.backend.registration.repository.RegistrationRepository;
 
@@ -43,6 +45,9 @@ class RegistrationManagerPromotionTest {
 
     @Mock
     private NotificationPort notificationPort;
+
+    @Mock
+    private UserPort userPort;
 
     @InjectMocks
     private RegistrationManager registrationManager;
@@ -170,6 +175,7 @@ class RegistrationManagerPromotionTest {
         UUID userId = UUID.randomUUID();
         Registration waitingReg = createRegistration(UUID.randomUUID(), userId, eventId, RegistrationStatus.WAITING_LIST, Instant.now());
 
+        when(userPort.exists(userId)).thenReturn(true);
         when(eventPort.isRegistrationOpen(eventId)).thenReturn(true);
         when(registrationRepository.findActiveByEventAndUser(eventId, userId)).thenReturn(Optional.empty());
         when(eventPort.getParticipantLimit(eventId)).thenReturn(2);
@@ -221,5 +227,31 @@ class RegistrationManagerPromotionTest {
                 .isInstanceOf(InvalidParticipantLimitException.class);
 
         verifyNoInteractions(registrationRepository, waitingListManager, calendarPort, notificationPort);
+    }
+
+    @Test
+    @DisplayName("Should deny seat limit increase for participant role")
+    void shouldDenyLimitIncreaseForParticipant() {
+        UUID actorId = UUID.randomUUID();
+        UUID eventId = UUID.randomUUID();
+        when(userPort.findUser(actorId))
+                .thenReturn(Optional.of(new UserPort.UserSummary(actorId, "user1", "Jan", "Nowak", "participant")));
+
+        assertThatThrownBy(() -> registrationManager.onParticipantLimitIncreased(actorId, eventId, 10))
+                .isInstanceOf(RegistrationAccessDeniedException.class);
+    }
+
+    @Test
+    @DisplayName("Should deny seat limit increase for organizer who does not own event")
+    void shouldDenyLimitIncreaseForNonOwnerOrganizer() {
+        UUID actorId = UUID.randomUUID();
+        UUID otherOwnerId = UUID.randomUUID();
+        UUID eventId = UUID.randomUUID();
+        when(userPort.findUser(actorId))
+                .thenReturn(Optional.of(new UserPort.UserSummary(actorId, "org1", "Anna", "Kowalska", "organizer")));
+        when(eventPort.getEventOwnerId(eventId)).thenReturn(Optional.of(otherOwnerId));
+
+        assertThatThrownBy(() -> registrationManager.onParticipantLimitIncreased(actorId, eventId, 10))
+                .isInstanceOf(RegistrationAccessDeniedException.class);
     }
 }
