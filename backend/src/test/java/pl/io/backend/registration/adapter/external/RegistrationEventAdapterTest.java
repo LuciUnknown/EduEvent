@@ -102,8 +102,27 @@ class RegistrationEventAdapterTest {
     }
 
     @Test
+    void shouldReturnEventOwnerIdFromEventProvider() {
+        UUID eventId = UUID.randomUUID();
+        EventInfo event = sampleEvent(eventId, 20, EventStatus.REGISTRATION_OPEN);
+        when(eventProvider.getEvent(eventId)).thenReturn(event);
+
+        assertThat(adapter.getEventOwnerId(eventId)).contains(event.ownerId());
+    }
+
+    @Test
+    void shouldThrowEventNotAvailableWhenEventDoesNotExistOnOwnerCheck() {
+        UUID eventId = UUID.randomUUID();
+        when(eventProvider.getEvent(eventId)).thenThrow(new EventNotFoundException("Not found"));
+
+        assertThatThrownBy(() -> adapter.getEventOwnerId(eventId))
+                .isInstanceOf(EventNotAvailableException.class);
+    }
+
+    @Test
     void shouldRejectNullEventId() {
         assertThatThrownBy(() -> adapter.getParticipantLimit(null)).isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> adapter.isRegistrationOpen(null)).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> adapter.getEventOwnerId(null)).isInstanceOf(NullPointerException.class);
     }
 }

@@ -10,14 +10,17 @@ import org.springframework.test.util.ReflectionTestUtils;
 import pl.io.backend.registration.adapter.external.CalendarPort;
 import pl.io.backend.registration.adapter.external.EventPort;
 import pl.io.backend.registration.adapter.external.NotificationPort;
+import pl.io.backend.registration.adapter.external.UserPort;
 import pl.io.backend.registration.domain.Registration;
 import pl.io.backend.registration.domain.RegistrationStatus;
 import pl.io.backend.registration.dto.RegistrationResponse;
+import pl.io.backend.registration.exception.RegistrationAccessDeniedException;
 import pl.io.backend.registration.repository.RegistrationRepository;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -43,6 +46,9 @@ class RegistrationPdfExporterTest {
 
     @Mock
     private NotificationPort notificationPort;
+
+    @Mock
+    private UserPort userPort;
 
     @Test
     void shouldGenerateValidPdfWithMainAndWaitingListsInWarsawTimezone() throws Exception {
@@ -115,6 +121,11 @@ class RegistrationPdfExporterTest {
         ReflectionTestUtils.setField(waitingReg, "id", UUID.randomUUID());
         ReflectionTestUtils.setField(waitingReg, "createdAt", Instant.parse("2026-12-06T09:05:00Z"));
 
+        when(userPort.findUser(actorId))
+                .thenReturn(Optional.of(new UserPort.UserSummary(actorId, "admin", "Admin", "User", "admin")));
+        when(userPort.findUser(mainUser))
+                .thenReturn(Optional.of(new UserPort.UserSummary(mainUser, "jkowalski", "Jan", "Kowalski", "participant")));
+        when(userPort.findUser(waitingUser)).thenReturn(Optional.empty());
         when(eventPort.getParticipantLimit(eventId)).thenReturn(1);
         when(registrationRepository.findByEventIdAndStatusOrderByCreatedAtAscIdAsc(eventId, RegistrationStatus.MAIN_LIST))
                 .thenReturn(List.of(mainReg));
@@ -128,6 +139,7 @@ class RegistrationPdfExporterTest {
                 eventPort,
                 calendarPort,
                 notificationPort,
+                userPort,
                 exporter,
                 new RegistrationCsvExporter()
         );
@@ -137,9 +149,32 @@ class RegistrationPdfExporterTest {
         assertThat(pdfBytes).isNotEmpty();
         try (PdfReader reader = new PdfReader(pdfBytes)) {
             String text = new PdfTextExtractor(reader).getTextFromPage(1);
+            assertThat(text).contains("Jan Kowalski");
             assertThat(text).contains(mainUser.toString());
             assertThat(text).contains(waitingUser.toString());
             assertThat(text).contains("2026-12-06 10:00:00");
         }
+    }
+
+    @Test
+    void shouldDenyPdfExportForParticipantRole() {
+        UUID participantId = UUID.randomUUID();
+        UUID eventId = UUID.randomUUID();
+        when(userPort.findUser(participantId))
+                .thenReturn(Optional.of(new UserPort.UserSummary(participantId, "student", "Anna", "Nowak", "participant")));
+
+        RegistrationManager manager = new RegistrationManager(
+                registrationRepository,
+                waitingListManager,
+                eventPort,
+                calendarPort,
+                notificationPort,
+                userPort,
+                exporter,
+                new RegistrationCsvExporter()
+        );
+
+        assertThatThrownBy(() -> manager.exportListToPdf(participantId, eventId))
+                .isInstanceOf(RegistrationAccessDeniedException.class);
     }
 }

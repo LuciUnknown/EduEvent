@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -25,9 +26,19 @@ public class RegistrationCsvExporter {
             List<RegistrationResponse> mainList,
             List<RegistrationResponse> waitingList
     ) {
+        return export(eventId, mainList, waitingList, Map.of());
+    }
+
+    public byte[] export(
+            UUID eventId,
+            List<RegistrationResponse> mainList,
+            List<RegistrationResponse> waitingList,
+            Map<UUID, String> userDisplayNames
+    ) {
         Objects.requireNonNull(eventId, "eventId must not be null");
         List<RegistrationResponse> safeMainList = mainList == null ? List.of() : mainList;
         List<RegistrationResponse> safeWaitingList = waitingList == null ? List.of() : waitingList;
+        Map<UUID, String> safeDisplayNames = userDisplayNames == null ? Map.of() : userDisplayNames;
 
         StringBuilder csv = new StringBuilder();
         csv.append(UTF8_BOM);
@@ -35,6 +46,7 @@ public class RegistrationCsvExporter {
                 "Lp",
                 "Lista",
                 "Pozycja w kolejce",
+                "Uczestnik",
                 "ID uczestnika",
                 "ID wydarzenia",
                 "Status",
@@ -43,14 +55,14 @@ public class RegistrationCsvExporter {
 
         int rowNumber = 1;
         for (RegistrationResponse entry : safeMainList) {
-            appendEntry(csv, rowNumber++, "Lista główna", "", eventId, entry);
+            appendEntry(csv, rowNumber++, "Lista główna", "", eventId, entry, safeDisplayNames);
         }
         for (int i = 0; i < safeWaitingList.size(); i++) {
             RegistrationResponse entry = safeWaitingList.get(i);
             String queuePos = entry.queuePosition() != null
                     ? String.valueOf(entry.queuePosition())
                     : String.valueOf(i + 1);
-            appendEntry(csv, rowNumber++, "Lista rezerwowa", queuePos, eventId, entry);
+            appendEntry(csv, rowNumber++, "Lista rezerwowa", queuePos, eventId, entry, safeDisplayNames);
         }
 
         return csv.toString().getBytes(StandardCharsets.UTF_8);
@@ -62,9 +74,13 @@ public class RegistrationCsvExporter {
             String listLabel,
             String queuePosition,
             UUID eventId,
-            RegistrationResponse entry
+            RegistrationResponse entry,
+            Map<UUID, String> userDisplayNames
     ) {
         String userId = entry.userId() != null ? entry.userId().toString() : "";
+        String participantName = entry.userId() != null
+                ? userDisplayNames.getOrDefault(entry.userId(), userId)
+                : "";
         String entryEventId = entry.eventId() != null ? entry.eventId().toString() : eventId.toString();
         String status = formatStatus(entry.status());
         String formattedDate = entry.createdAt() != null ? DATE_TIME_FORMATTER.format(entry.createdAt()) : "";
@@ -73,6 +89,7 @@ public class RegistrationCsvExporter {
                 String.valueOf(rowNumber),
                 listLabel,
                 queuePosition,
+                participantName,
                 userId,
                 entryEventId,
                 status,

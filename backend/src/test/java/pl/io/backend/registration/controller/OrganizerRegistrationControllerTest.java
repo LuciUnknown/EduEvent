@@ -10,10 +10,13 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import pl.io.backend.registration.adapter.external.UserPort;
+import pl.io.backend.registration.exception.RegistrationAccessDeniedException;
 import pl.io.backend.registration.exception.RegistrationExceptionHandler;
 import pl.io.backend.registration.service.RegistrationManager;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.mockito.Mockito.verify;
@@ -29,11 +32,15 @@ class OrganizerRegistrationControllerTest {
     @Mock
     private RegistrationManager registrationManager;
 
+    @Mock
+    private UserPort userPort;
+
     @InjectMocks
     private OrganizerRegistrationController controller;
 
     private UUID eventId;
     private UUID actorId;
+    private UserPort.UserSummary organizerUser;
 
     @BeforeEach
     void setUp() {
@@ -42,15 +49,16 @@ class OrganizerRegistrationControllerTest {
                 .build();
         eventId = UUID.randomUUID();
         actorId = UUID.randomUUID();
+        organizerUser = new UserPort.UserSummary(actorId, "org1", "Anna", "Kowalska", "organizer");
     }
 
     @Test
-    void shouldExportParticipantsPdfWithActorHeader() throws Exception {
+    void shouldExportParticipantsPdfForAuthenticatedOrganizer() throws Exception {
         byte[] pdfBytes = "%PDF-1.4 sample".getBytes(StandardCharsets.US_ASCII);
+        when(userPort.getCurrentUser()).thenReturn(Optional.of(organizerUser));
         when(registrationManager.exportListToPdf(actorId, eventId)).thenReturn(pdfBytes);
 
-        mockMvc.perform(get("/api/events/{eventId}/participants/export/pdf", eventId)
-                        .header("X-User-Id", actorId.toString()))
+        mockMvc.perform(get("/api/events/{eventId}/participants/export/pdf", eventId))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_PDF))
                 .andExpect(header().string(
@@ -63,25 +71,32 @@ class OrganizerRegistrationControllerTest {
     }
 
     @Test
-    void shouldExportParticipantsPdfWithoutActorHeader() throws Exception {
-        byte[] pdfBytes = "%PDF-1.4 sample".getBytes(StandardCharsets.US_ASCII);
-        when(registrationManager.exportListToPdf(null, eventId)).thenReturn(pdfBytes);
+    void shouldReturn401WhenExportingPdfWithoutAuthentication() throws Exception {
+        when(userPort.getCurrentUser()).thenReturn(Optional.empty());
 
         mockMvc.perform(get("/api/events/{eventId}/participants/export/pdf", eventId))
-                .andExpect(status().isOk())
-                .andExpect(content().contentType(MediaType.APPLICATION_PDF))
-                .andExpect(content().bytes(pdfBytes));
-
-        verify(registrationManager).exportListToPdf(null, eventId);
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value(401));
     }
 
     @Test
-    void shouldExportParticipantsCsvWithActorHeader() throws Exception {
+    void shouldReturn403WhenParticipantTriesToExportPdf() throws Exception {
+        when(userPort.getCurrentUser()).thenReturn(Optional.of(organizerUser));
+        when(registrationManager.exportListToPdf(actorId, eventId))
+                .thenThrow(new RegistrationAccessDeniedException("Forbidden"));
+
+        mockMvc.perform(get("/api/events/{eventId}/participants/export/pdf", eventId))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.status").value(403));
+    }
+
+    @Test
+    void shouldExportParticipantsCsvForAuthenticatedOrganizer() throws Exception {
         byte[] csvBytes = "\uFEFFLp,Lista\r\n".getBytes(StandardCharsets.UTF_8);
+        when(userPort.getCurrentUser()).thenReturn(Optional.of(organizerUser));
         when(registrationManager.exportListToCsv(actorId, eventId)).thenReturn(csvBytes);
 
-        mockMvc.perform(get("/api/events/{eventId}/participants/export/csv", eventId)
-                        .header("X-User-Id", actorId.toString()))
+        mockMvc.perform(get("/api/events/{eventId}/participants/export/csv", eventId))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType("text/csv;charset=UTF-8"))
                 .andExpect(header().string(
@@ -94,15 +109,11 @@ class OrganizerRegistrationControllerTest {
     }
 
     @Test
-    void shouldExportParticipantsCsvWithoutActorHeader() throws Exception {
-        byte[] csvBytes = "\uFEFFLp,Lista\r\n".getBytes(StandardCharsets.UTF_8);
-        when(registrationManager.exportListToCsv(null, eventId)).thenReturn(csvBytes);
+    void shouldReturn401WhenExportingCsvWithoutAuthentication() throws Exception {
+        when(userPort.getCurrentUser()).thenReturn(Optional.empty());
 
         mockMvc.perform(get("/api/events/{eventId}/participants/export/csv", eventId))
-                .andExpect(status().isOk())
-                .andExpect(content().contentType("text/csv;charset=UTF-8"))
-                .andExpect(content().bytes(csvBytes));
-
-        verify(registrationManager).exportListToCsv(null, eventId);
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value(401));
     }
 }

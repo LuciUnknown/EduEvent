@@ -25,12 +25,22 @@ public class RegistrationExceptionHandler {
         return ResponseEntity.status(status).body(body);
     }
 
+    @ExceptionHandler(UnauthenticatedException.class)
+    public ResponseEntity<ApiErrorResponse> handleUnauthenticated(UnauthenticatedException ex, HttpServletRequest request) {
+        return buildResponse(HttpStatus.UNAUTHORIZED, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(RegistrationAccessDeniedException.class)
+    public ResponseEntity<ApiErrorResponse> handleAccessDenied(RegistrationAccessDeniedException ex, HttpServletRequest request) {
+        return buildResponse(HttpStatus.FORBIDDEN, ex.getMessage(), request);
+    }
+
     @ExceptionHandler(AlreadyRegisteredException.class)
     public ResponseEntity<ApiErrorResponse> handleAlreadyRegistered(AlreadyRegisteredException ex, HttpServletRequest request) {
         return buildResponse(HttpStatus.CONFLICT, ex.getMessage(), request);
     }
 
-    @ExceptionHandler({EventNotAvailableException.class, RegistrationNotFoundException.class})
+    @ExceptionHandler({EventNotAvailableException.class, RegistrationNotFoundException.class, UserNotFoundException.class})
     public ResponseEntity<ApiErrorResponse> handleNotFound(RuntimeException ex, HttpServletRequest request) {
         return buildResponse(HttpStatus.NOT_FOUND, ex.getMessage(), request);
     }
