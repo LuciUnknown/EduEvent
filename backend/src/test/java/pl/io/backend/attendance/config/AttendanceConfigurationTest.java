@@ -8,9 +8,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
-import pl.io.backend.attendance.adapter.mock.MockAttendanceProviders;
 import pl.io.backend.attendance.application.AttendanceException;
-import pl.io.backend.attendance.application.port.EventProvider;
+import pl.io.backend.attendance.application.port.EventProviderInt;
 import pl.io.backend.attendance.application.port.IdentityProvider;
 import pl.io.backend.attendance.application.port.RegistrationProvider;
 
@@ -24,11 +23,11 @@ class AttendanceConfigurationTest {
     @Test void defaultsFailClosedWithoutRealIntegrations() {
         runner.run(context -> {
             assertThat(context).hasSingleBean(Clock.class).hasSingleBean(IdentityProvider.class)
-                    .hasSingleBean(EventProvider.class).hasSingleBean(RegistrationProvider.class);
+                    .hasSingleBean(EventProviderInt.class).hasSingleBean(RegistrationProvider.class);
             assertThatThrownBy(() -> context.getBean(IdentityProvider.class).currentActor())
                     .isInstanceOfSatisfying(AttendanceException.class,
                             e -> assertThat(e.kind()).isEqualTo(AttendanceException.Kind.UNAUTHENTICATED));
-            assertThatThrownBy(() -> context.getBean(EventProvider.class).get(UUID.randomUUID()))
+            assertThatThrownBy(() -> context.getBean(EventProviderInt.class).get(UUID.randomUUID()))
                     .isInstanceOfSatisfying(AttendanceException.class,
                             e -> assertThat(e.kind()).isEqualTo(AttendanceException.Kind.DEPENDENCY_UNAVAILABLE));
             assertThatThrownBy(() -> context.getBean(RegistrationProvider.class).mainList(UUID.randomUUID()))
@@ -38,18 +37,18 @@ class AttendanceConfigurationTest {
 
     @Test void customProvidersAndClockReplaceDefaultsWithoutPrimaryOrBeanOverriding() {
         IdentityProvider identity = mock(IdentityProvider.class);
-        EventProvider events = mock(EventProvider.class);
+        EventProviderInt events = mock(EventProviderInt.class);
         RegistrationProvider registrations = mock(RegistrationProvider.class);
         Clock clock = Clock.fixed(Instant.EPOCH, ZoneOffset.UTC);
         runner.withBean(IdentityProvider.class, () -> identity)
-                .withBean(EventProvider.class, () -> events)
+                .withBean(EventProviderInt.class, () -> events)
                 .withBean(RegistrationProvider.class, () -> registrations)
                 .withBean(Clock.class, () -> clock)
                 .run(context -> {
                     assertThat(context).hasSingleBean(Clock.class).hasSingleBean(IdentityProvider.class)
-                            .hasSingleBean(EventProvider.class).hasSingleBean(RegistrationProvider.class);
+                            .hasSingleBean(EventProviderInt.class).hasSingleBean(RegistrationProvider.class);
                     assertThat(context.getBean(IdentityProvider.class)).isSameAs(identity);
-                    assertThat(context.getBean(EventProvider.class)).isSameAs(events);
+                    assertThat(context.getBean(EventProviderInt.class)).isSameAs(events);
                     assertThat(context.getBean(RegistrationProvider.class)).isSameAs(registrations);
                     assertThat(context.getBean(Clock.class)).isSameAs(clock);
                 });
@@ -58,7 +57,7 @@ class AttendanceConfigurationTest {
     @Test void devDoesNotInstallProductionFallbacks() {
         runner.withInitializer(context -> context.getEnvironment().setActiveProfiles("dev"))
                 .run(context -> assertThat(context).hasSingleBean(Clock.class)
-                        .doesNotHaveBean(IdentityProvider.class).doesNotHaveBean(EventProvider.class)
+                        .doesNotHaveBean(IdentityProvider.class).doesNotHaveBean(EventProviderInt.class)
                         .doesNotHaveBean(RegistrationProvider.class));
     }
 }

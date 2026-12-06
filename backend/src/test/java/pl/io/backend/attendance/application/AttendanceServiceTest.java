@@ -20,7 +20,7 @@ import pl.io.backend.attendance.api.dto.AttendanceQuery;
 import pl.io.backend.attendance.api.dto.AttendanceSort;
 import pl.io.backend.attendance.api.dto.IssuedConfirmationAccessDto;
 import pl.io.backend.attendance.application.port.AttendancePersistence;
-import pl.io.backend.attendance.application.port.EventProvider;
+import pl.io.backend.attendance.application.port.EventProviderInt;
 import pl.io.backend.attendance.application.port.IdentityProvider;
 import pl.io.backend.attendance.application.port.RegistrationProvider;
 import pl.io.backend.attendance.application.port.model.Actor;
@@ -46,7 +46,7 @@ class AttendanceServiceTest {
     private final Clock clock = Clock.fixed(now, ZoneOffset.UTC);
     private final AttendancePersistence store = mock(AttendancePersistence.class);
     private final IdentityProvider identity = mock(IdentityProvider.class);
-    private final EventProvider events = mock(EventProvider.class);
+    private final EventProviderInt events = mock(EventProviderInt.class);
     private final RegistrationProvider registrations = mock(RegistrationProvider.class);
     private final AttendancePolicy policy = new AttendancePolicy(identity, clock);
     private final AttendanceService service = new AttendanceService(store, events, registrations, policy, clock);

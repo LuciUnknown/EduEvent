@@ -13,7 +13,7 @@ import pl.io.backend.attendance.api.dto.AttendanceHistoryDayDto;
 import pl.io.backend.attendance.api.dto.AttendanceStatisticsDto;
 import pl.io.backend.attendance.api.dto.DailyAttendanceDto;
 import pl.io.backend.attendance.application.port.AttendancePersistence;
-import pl.io.backend.attendance.application.port.EventProvider;
+import pl.io.backend.attendance.application.port.EventProviderInt;
 import pl.io.backend.attendance.application.port.RegistrationProvider;
 import pl.io.backend.attendance.application.port.model.Event;
 import pl.io.backend.attendance.application.port.model.Participant;
@@ -27,11 +27,11 @@ import static pl.io.backend.attendance.application.AttendanceException.Kind.INVA
 public class AttendanceQueryService implements AttendanceQueries {
     private final AttendancePersistence store;
     private final RegistrationProvider registrations;
-    private final EventProvider events;
+    private final EventProviderInt events;
     private final AttendancePolicy policy;
     private final AttendanceService attendance;
     private final Clock clock;
-    public AttendanceQueryService(AttendancePersistence store, RegistrationProvider registrations, EventProvider events,
+    public AttendanceQueryService(AttendancePersistence store, RegistrationProvider registrations, EventProviderInt events,
                                   AttendancePolicy policy, AttendanceService attendance, Clock clock) {
         this.store = store; this.registrations = registrations; this.events = events;
         this.policy = policy; this.attendance = attendance; this.clock = clock;

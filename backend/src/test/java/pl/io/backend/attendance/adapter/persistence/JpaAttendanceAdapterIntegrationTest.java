@@ -36,8 +36,7 @@ import pl.io.backend.attendance.api.dto.AttendanceEntryDto;
 import pl.io.backend.attendance.api.dto.AttendanceHistoryDayDto;
 import pl.io.backend.attendance.api.dto.AttendanceTagDto;
 import pl.io.backend.attendance.application.AttendanceService;
-import pl.io.backend.attendance.application.port.AttendancePersistence;
-import pl.io.backend.attendance.application.port.EventProvider;
+import pl.io.backend.attendance.application.port.EventProviderInt;
 import pl.io.backend.attendance.application.port.IdentityProvider;
 import pl.io.backend.attendance.application.port.RegistrationProvider;
 import pl.io.backend.attendance.application.port.model.Actor;
@@ -79,7 +78,8 @@ class JpaAttendanceAdapterIntegrationTest {
     @Autowired AttendanceTagRepository tags;
     @Autowired PlatformTransactionManager transactions;
     @MockitoBean IdentityProvider identity;
-    @MockitoBean EventProvider events;
+    @MockitoBean
+    EventProviderInt events;
     @MockitoBean RegistrationProvider registrations;
     @MockitoBean Clock clock;
     final UUID eventId = UUID.randomUUID();

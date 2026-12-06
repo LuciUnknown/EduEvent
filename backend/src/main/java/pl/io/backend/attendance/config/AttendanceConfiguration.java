@@ -9,7 +9,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Profile;
 import pl.io.backend.attendance.application.AttendanceException;
-import pl.io.backend.attendance.application.port.EventProvider;
+import pl.io.backend.attendance.application.port.EventProviderInt;
 import pl.io.backend.attendance.application.port.IdentityProvider;
 import pl.io.backend.attendance.application.port.RegistrationProvider;
 import pl.io.backend.attendance.application.port.model.Participant;
@@ -34,8 +34,8 @@ public class AttendanceConfiguration {
 
     @Bean
     @Profile("!dev")
-    @ConditionalOnMissingBean(EventProvider.class)
-    EventProvider unavailableEvents() {
+    @ConditionalOnMissingBean(EventProviderInt.class)
+    EventProviderInt unavailableEvents() {
         return id -> { throw unavailable(); };
     }
 

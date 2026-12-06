@@ -10,7 +10,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import pl.io.backend.attendance.application.port.AttendancePersistence;
-import pl.io.backend.attendance.application.port.EventProvider;
+import pl.io.backend.attendance.application.port.EventProviderInt;
 import pl.io.backend.attendance.application.port.IdentityProvider;
 import pl.io.backend.attendance.application.port.RegistrationProvider;
 import pl.io.backend.attendance.application.port.model.Actor;
@@ -30,7 +30,7 @@ class AttendanceQueryServiceTest {
     private final UUID userId = UUID.randomUUID();
     private final AttendancePersistence store = mock(AttendancePersistence.class);
     private final RegistrationProvider registrations = mock(RegistrationProvider.class);
-    private final EventProvider events = mock(EventProvider.class);
+    private final EventProviderInt events = mock(EventProviderInt.class);
     private final IdentityProvider identity = mock(IdentityProvider.class);
     private final Clock clock = Clock.fixed(now, ZoneOffset.UTC);
     private final AttendancePolicy policy = new AttendancePolicy(identity, clock);

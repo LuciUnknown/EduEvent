@@ -33,7 +33,7 @@ import pl.io.backend.attendance.api.dto.ConfirmationAccessPreviewDto;
 import pl.io.backend.attendance.api.dto.IssuedConfirmationAccessDto;
 import pl.io.backend.attendance.api.dto.PageDto;
 import pl.io.backend.attendance.application.port.AttendancePersistence;
-import pl.io.backend.attendance.application.port.EventProvider;
+import pl.io.backend.attendance.application.port.EventProviderInt;
 import pl.io.backend.attendance.application.port.RegistrationProvider;
 import pl.io.backend.attendance.application.port.model.Actor;
 import pl.io.backend.attendance.application.port.model.Event;
@@ -53,12 +53,12 @@ import static pl.io.backend.attendance.application.AttendanceException.Kind.*;
 public class AttendanceService {
     private static final SecureRandom RANDOM = new SecureRandom();
     private final AttendancePersistence store;
-    private final EventProvider events;
+    private final EventProviderInt events;
     private final RegistrationProvider registrations;
     private final AttendancePolicy policy;
     private final Clock clock;
 
-    public AttendanceService(AttendancePersistence store, EventProvider events, RegistrationProvider registrations,
+    public AttendanceService(AttendancePersistence store, EventProviderInt events, RegistrationProvider registrations,
                              AttendancePolicy policy, Clock clock) {
         this.store = store;
         this.events = events;
