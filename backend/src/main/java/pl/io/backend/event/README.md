@@ -103,7 +103,6 @@ void sendNotification(UUID eventId, EventNotificationType type, String message);
 | Typ | Kiedy jest wysyłany |
 |---|---|
 | `EVENT_RESCHEDULED` | zmieniono datę opublikowanego wydarzenia |
-| `EVENT_STATUS_CHANGED` | organizator zmienił status (poza publikacją szkicu) |
 | `EVENT_CANCELLED` | wydarzenie zostało odwołane |
 
 Moduł przekazuje id wydarzenia, typ i treść. Ustalenie adresatów (np. osób zapisanych na wydarzenie) należy do implementacji `NotificationSender`. Tymczasowo działa `TemporaryNotificationSender`, który tylko zapisuje powiadomienie w logu.

@@ -11,6 +11,7 @@ import pl.io.backend.event.integration.provided.EventInfo;
 import pl.io.backend.event.integration.required.TemporaryUserProvider;
 import pl.io.backend.event.repository.EventRepository;
 import pl.io.backend.event.service.exception.EventNotFoundException;
+import pl.io.backend.event.support.TestUsers;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -31,9 +32,12 @@ class EventQueryServiceTest {
 
     static final UUID CAT_JAVA = UUID.randomUUID();
     static final UUID CAT_OTHER = UUID.randomUUID();
-    static final UUID ORGANIZER = UUID.fromString("0e738cb9-d639-4023-a7ac-3cb7a6b78b37");
-    static final UUID ORGANIZER_2 = UUID.fromString("25be5646-1d9e-4117-98e9-98b89e4dd960");
-    static final UUID ADMIN = TemporaryUserProvider.ADMIN_ID;
+
+    @Autowired
+    TestUsers users;
+    UUID ORGANIZER;
+    UUID ORGANIZER_2;
+    UUID ADMIN;
 
     Instant inAWeek = Instant.now().plus(Duration.ofDays(7));
     UUID javaEventId;
@@ -41,6 +45,9 @@ class EventQueryServiceTest {
 
     @BeforeEach
     void prepareData() {
+        ORGANIZER = users.organizer();
+        ORGANIZER_2 = users.organizer();
+        ADMIN = users.admin();
         eventRepository.deleteAll();
         javaEventId = eventService.createEvent(ORGANIZER, data("Lecture", inAWeek, Set.of(CAT_JAVA))).getId();
         eventService.createEvent(ORGANIZER_2, data("Workshop", inAWeek.plus(Duration.ofDays(1)), Set.of(CAT_OTHER)));

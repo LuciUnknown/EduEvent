@@ -7,6 +7,8 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
+import org.junit.jupiter.api.BeforeEach;
+import pl.io.backend.event.support.TestUsers;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -21,8 +23,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Transactional
 class EventControllerTest {
 
-    static final String ORGANIZER = "0e738cb9-d639-4023-a7ac-3cb7a6b78b37";
-    static final String OTHER_ORGANIZER = "25be5646-1d9e-4117-98e9-98b89e4dd960";
+    @Autowired TestUsers users;
+    String ORGANIZER;
+    String OTHER_ORGANIZER;
+
+    @BeforeEach
+    void createUsers() {
+        ORGANIZER = users.organizer().toString();
+        OTHER_ORGANIZER = users.organizer().toString();
+    }
 
     @Autowired MockMvc mockMvc;
 
