@@ -8,6 +8,8 @@ import pl.io.backend.event.domain.Event;
 import pl.io.backend.event.domain.enums.EventStatus;
 import pl.io.backend.event.domain.enums.RequirementType;
 import pl.io.backend.event.repository.EventRepository;
+import org.junit.jupiter.api.BeforeEach;
+import pl.io.backend.event.support.TestUsers;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -17,7 +19,6 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.util.UUID;
-import pl.io.backend.event.integration.required.TemporaryUserProvider;
 import pl.io.backend.event.service.exception.EventAccessDeniedException;
 import pl.io.backend.event.service.exception.EventStateException;
 import pl.io.backend.event.service.exception.EventValidationException;
@@ -26,9 +27,18 @@ import pl.io.backend.event.service.exception.EventValidationException;
 @Transactional
 class EventServiceFlowTest {
 
-    static final UUID ADMIN = TemporaryUserProvider.ADMIN_ID;
-    static final UUID ORGANIZER = UUID.fromString("0e738cb9-d639-4023-a7ac-3cb7a6b78b37");
-    static final UUID OTHER_ORGANIZER = UUID.fromString("25be5646-1d9e-4117-98e9-98b89e4dd960");
+    @Autowired TestUsers users;
+
+    UUID ADMIN;
+    UUID ORGANIZER;
+    UUID OTHER_ORGANIZER;
+
+    @BeforeEach
+    void createUsers() {
+        ADMIN = users.admin();
+        ORGANIZER = users.organizer();
+        OTHER_ORGANIZER = users.organizer();
+    }
 
     @Autowired EventService eventService;
     @Autowired EventRepository eventRepository;

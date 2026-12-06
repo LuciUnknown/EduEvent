@@ -7,6 +7,8 @@ import org.springframework.transaction.annotation.Transactional;
 import pl.io.backend.event.domain.Event;
 import pl.io.backend.event.domain.enums.EventStatus;
 import pl.io.backend.event.repository.EventRepository;
+import org.junit.jupiter.api.BeforeEach;
+import pl.io.backend.event.support.TestUsers;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -20,7 +22,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Transactional
 class EventStatusUpdaterTest {
 
-    static final UUID ORGANIZER = UUID.fromString("0e738cb9-d639-4023-a7ac-3cb7a6b78b37");
+    @Autowired TestUsers users;
+    UUID ORGANIZER;
+
+    @BeforeEach
+    void createUsers() {
+        ORGANIZER = users.organizer();
+    }
 
     @Autowired EventService eventService;
     @Autowired EventStatusUpdater statusUpdater;

@@ -210,10 +210,6 @@ public class EventService {
         }
         event.setStatus(newStatus);
 
-        if (oldStatus != DRAFT) {
-            notificationSender.sendNotification(event.getId(), EventNotificationType.EVENT_STATUS_CHANGED,
-                    "Wydarzenie \"" + event.getName() + "\" ma teraz status " + newStatus);
-        }
         return event;
     }
 
